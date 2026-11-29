@@ -23,21 +23,89 @@
 int btstack_main(int argc, const char * argv[]);
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 
-static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
-    UNUSED(size);
+static void packet_handler(
+    uint8_t packet_type,
+    uint16_t channel,
+    uint8_t *packet,
+    uint16_t size)
+{
     UNUSED(channel);
+    UNUSED(size);
+
     bd_addr_t local_addr;
-    if (packet_type != HCI_EVENT_PACKET) return;
-    switch(hci_event_packet_get_type(packet)){
+
+    static uint8_t connections = 0;
+
+    if (packet_type != HCI_EVENT_PACKET)
+        return;
+
+    switch (hci_event_packet_get_type(packet))
+    {
         case BTSTACK_EVENT_STATE:
-            if (btstack_event_state_get_state(packet) != HCI_STATE_WORKING) return;
+
+            if (btstack_event_state_get_state(packet)
+                != HCI_STATE_WORKING)
+                return;
+
             gap_local_bd_addr(local_addr);
-            printf("BTstack up and running on %s.\n", bd_addr_to_str(local_addr));
+
+            printf("BTstack up and running on %s.\n",
+                   bd_addr_to_str(local_addr));
+
             break;
+
+        case BTSTACK_EVENT_NR_CONNECTIONS_CHANGED:
+        {
+            uint8_t new_count =
+                btstack_event_nr_connections_changed_get_number_connections(
+                    packet);
+
+            if (new_count != connections)
+            {
+                connections = new_count;
+
+                printf("Number of connections: %u\n",
+                       (unsigned int)connections);
+
+                if (connections > 0)
+                {
+                    printf("Bluetooth client connected.\n");
+                }
+                else
+                {
+                    printf("No Bluetooth clients connected.\n");
+                }
+            }
+
+            break;
+        }
+
+        case HCI_EVENT_DISCONNECTION_COMPLETE:
+        {
+            if (hci_event_disconnection_complete_get_status(packet) != 0)
+                break;
+
+            if (connections > 0)
+            {
+                connections--;
+
+                printf("Number of connections: %u\n",
+                       (unsigned int)connections);
+
+                printf("Bluetooth client disconnected.\n");
+            }
+
+            printf("Disconnection reason: 0x%02X\n",
+                hci_event_disconnection_complete_get_reason(packet));
+
+            break;
+        }
+
         default:
             break;
     }
 }
+//
 
 void main_task(__unused void *params)
 {
