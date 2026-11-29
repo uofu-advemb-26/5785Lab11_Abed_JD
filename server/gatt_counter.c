@@ -88,10 +88,15 @@ static void beat(void);
 const uint8_t adv_data[] = {
     // Flags general discoverable
     0x02, BLUETOOTH_DATA_TYPE_FLAGS, APP_AD_FLAGS,
-    // Name
-    11, BLUETOOTH_DATA_TYPE_COMPLETE_LOCAL_NAME, 'A', 's', 'h', 't', 'o', 'n', ' ', 'B', 'L', 'E',
-    // Incomplete List of 16-bit Service Class UUIDs -- FF10 - only valid for testing!
-    0x03, BLUETOOTH_DATA_TYPE_INCOMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS, 0x10, 0xff,
+
+    // Our Lab 11 Bluetooth device name
+    12, BLUETOOTH_DATA_TYPE_COMPLETE_LOCAL_NAME,
+    'A', 'b', 'e', 'd', ' ', 'J', 'D', ' ', 'B', 'L', 'E',
+
+    // Incomplete List of 16-bit Service Class UUIDs
+    0x03,
+    BLUETOOTH_DATA_TYPE_INCOMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
+    0x10, 0xff,
 };
 const uint8_t adv_data_len = sizeof(adv_data);
 
