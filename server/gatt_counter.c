@@ -34,7 +34,7 @@
  * contact@bluekitchen-gmbh.com
  *
  */
-
+#include "temp_sense.h"
 #define BTSTACK_FILE__ "gatt_counter.c"
 
 // *****************************************************************************
@@ -101,6 +101,9 @@ const uint8_t adv_data[] = {
 const uint8_t adv_data_len = sizeof(adv_data);
 
 static void le_counter_setup(void){
+
+    temperature_setup();
+printf("Temperature sensor initialized.\n");
 
     l2cap_init();
 
@@ -226,6 +229,44 @@ static uint16_t att_read_callback(hci_con_handle_t connection_handle, uint16_t a
     if (att_handle == ATT_CHARACTERISTIC_0000FF11_0000_1000_8000_00805F9B34FB_01_VALUE_HANDLE){
         return att_read_callback_handle_blob((const uint8_t *)counter_string, counter_string_len, offset, buffer, buffer_size);
     }
+
+
+// Read processor temperature
+if (att_handle == ATT_CHARACTERISTIC_2A6E_01_VALUE_HANDLE)
+{
+    if (buffer == NULL)
+    {
+        return 2;
+    }
+
+    // Read temperature in Celsius
+    float temp_measurement = temperature_poll();
+
+    // Convert Celsius to centidegrees
+    int16_t temperature =
+        (int16_t)(temp_measurement * 100.0f);
+
+    uint8_t temperature_data[2];
+
+    // Store temperature in little-endian format
+    little_endian_store_16(
+        temperature_data,
+        0,
+        (uint16_t)temperature
+    );
+
+    printf("Processor Temperature: %.2f C\n",
+           (double)temp_measurement);
+
+    return att_read_callback_handle_blob(
+        temperature_data,
+        sizeof(temperature_data),
+        offset,
+        buffer,
+        buffer_size
+    );
+}
+
     return 0;
 }
 /* LISTING_END */
